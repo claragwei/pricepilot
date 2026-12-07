@@ -32,8 +32,18 @@ models:
                 field: upc
               config:
                 severity: warn
+      # sql equivalent of referential integrity check:
+      # select m.week
+      # from analytics.stg_dominicks__movement m
+      # left join analytics.week_decode w on m.week = w.week
+      #  where w.week is null;
       - name: week
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('week_decode')
+                field: week
       - name: units_sold
         data_tests:
           - dbt_utils.expression_is_true:

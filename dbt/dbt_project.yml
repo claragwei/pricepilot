@@ -6,6 +6,7 @@ profile: pricepilot
 model-paths: ["models"]
 test-paths: ["tests"]
 macro-paths: ["macros"]
+seed-paths: ["../data/reference"]
 
 target-path: target
 clean-targets: ["target", "dbt_packages"]
@@ -21,6 +22,16 @@ models:
       +materialized: view
       stg_dominicks__products:
         +materialized: table
+
+# sets column types
+seeds:
+  pricepilot:
+    week_decode:
+      +column_types:
+        week: integer
+        week_start: date
+        week_end: date
+        event: text
 
 data_tests:
   pricepilot:

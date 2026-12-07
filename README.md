@@ -1,15 +1,15 @@
 # PricePilot
 
-Pricing Recommendation Simulator: demand forecasting, constrained price
-optimization, policy simulation, MLOps tracking, and a RAG research assistant.
+**Which categories and promotions drive gross profit, not just sales?**
 
-> **Status:** the pipeline design is finalized (see `docs/ARCHITECTURE.md`). Milestone 1 (data foundation) is in progress: all 28 Dominick's categories are downloaded, gzipped, and checksummed; Docker, a Snowflake trial, and dbt are installed; a local Postgres container and an empty dbt project connect; a raw loader copies the files into Postgres (all 28 categories loaded and verified: 56 tables, 175.5 million movement rows); dbt staging models (cleaning, rejects table, tests) are built for all 28 categories as views (slice 1c); the build passes with 2 expected warnings. The cereal ingest and forecaster code exist from earlier work and will be reworked.
+A business-impact analysis of 175 million rows of Dominick's Finer Foods grocery scanner data (28 categories, 93 stores, 1989–1997), built with SQL, dbt, and Postgres. The deliverable is a KPI framework, an analysis log that breaks one business question into ten, and a short decision memo for a category manager.
 
-See `docs/ARCHITECTURE.md` for the system diagram and how backtesting works.
+> **Status:** the data foundation is built and tested. The analysis is in progress, so there are no findings yet; they will be added to [docs/ANALYSIS_LOG.md](docs/ANALYSIS_LOG.md) as each question is answered.
+
+## The business question
+Should a grocery retailer keep, cut, or retest its discounts? The audience is a category manager. The analysis follows a standard path: overall trends, growth and seasonality, which categories and stores earn the money, how much sales depend on promotions, and whether promotion weeks make a profit. The ten questions are in [docs/ANALYSIS_LOG.md](docs/ANALYSIS_LOG.md).
 
 ## Business KPIs
-
-Objective for the analysis: grow gross profit. Data: Dominick's grocery scanner data (1989–1997). 
 
 | KPI (industry term) | Formula | Plain English | Team | Decision it supports |
 |---|---|---|---|---|
@@ -23,76 +23,52 @@ Objective for the analysis: grow gross profit. Data: Dominick's grocery scanner 
 | Profit concentration | share of gross profit from the top 20% of categories | Do a few categories carry us? | Merchandising | Where is the business exposed? |
 | Sales per customer (RPV) | store sales ÷ store customer count | Dollars per store visit | Marketing, Operations | Are stores monetizing traffic? |
 
-## Quick start
-
-Requires [uv](https://docs.astral.sh/uv/) and Python 3.12.
-
-```bash
-uv sync                    # install pinned dependencies
-uv run pytest              # tests
-uv run ruff check .        # lint
-uv run ruff format --check .
-uv run mypy                # type-check src/
-uv run pre-commit install  # optional: lint on commit
+## What is built
+```
+Dominick's CSV files → Postgres (raw) → dbt staging (clean + rejects) → mart (next) → analysis, dashboard, memo
 ```
 
-## Data pipeline
+| Layer | What it does | Size |
+|---|---|---|
+| Raw loader | Copies every source file into Postgres, and rolls a file back if its checksum or row count does not match | 175,521,485 sales rows, 28 categories |
+| dbt staging | Tags every row as kept or rejected with a reason, and keeps the rejects in their own table | 96,717,530 kept, 78,803,955 rejected |
+| Tests | Uniqueness, not-null, valid values, and a check that kept plus rejected rows equal all rows, per category | Run with `dbt build` |
+| Week lookup | Maps week numbers to dates and holidays so trends and seasonality can be shown | 400 weeks |
 
-Raw Dominick's files live in `data/raw/<category>/` as `.csv.gz` (28 categories), with the general files in `data/raw/dominicks_general/` and hashes in `data/raw/CHECKSUMS.sha256`. The cereal ingest below still reads the older `data/raw/cereal/` layout and is replaced in Milestone 1; see `docs/DATA_DICTIONARY.md` for source, terms, and table definitions.
+Tools: SQL, dbt, PostgreSQL, Docker, Python with `uv`, `pytest`, `ruff`, and `mypy`.
 
-```bash
-uv run python -m pricepilot.data.pipeline --sample   # small, fast subset
-uv run python -m pricepilot.data.pipeline            # full run (~10 s)
-```
+## Explore the project
+- [docs/ANALYSIS_LOG.md](docs/ANALYSIS_LOG.md): the questions, definitions, and findings.
+- [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md): every table, the cleaning rules with row counts, and known data problems.
+- [docs/DECISIONS.md](docs/DECISIONS.md): each design choice and why.
+- [docs/stages/](docs/stages/): a one-page diagram for each finished build stage.
+- [docs/archive/FULL_VERSION.md](docs/archive/FULL_VERSION.md): the larger plan (forecasting, pricing simulation, MLOps, API, RAG) that is set aside for now.
 
-Outputs go to `data/processed/cereal/` (Parquet tables, `quality_report.json`, `run_log.jsonl`); rejected rows go to `data/interim/cereal/`.
-
-## Warehouse (Milestone 1, in progress)
-
-Postgres runs in Docker and dbt builds the models; the dbt project is in `dbt/`.
-
-```bash
-docker compose up -d                                   # start Postgres on localhost:5433
-uv run dbt debug --project-dir dbt --profiles-dir dbt  # check the connection
-uv run python -m pricepilot.warehouse.load_raw --categories cer tti   # load chosen categories (default: all 28)
-```
-
-The loader writes one `raw.<file>` table per source file and a `raw._load_log` table, and it fails a file whose checksum or row count does not match.
-
-Staging models are in `dbt/models/staging/` and cover all 28 categories (the `movement_categories` variable in `dbt/dbt_project.yml`). The movement models are views, so a full `dbt build` takes about 7 minutes:
+## Run it yourself
+Requires [uv](https://docs.astral.sh/uv/), Python 3.12, and Docker. The raw files are not in the repository; download them from the Kilts Center's Dominick's data page and place them under `data/raw/` (see the data dictionary for the layout).
 
 ```bash
-uv run dbt deps --project-dir dbt --profiles-dir dbt    # install dbt_utils (once)
-uv run dbt build --project-dir dbt --profiles-dir dbt   # build staging tables and run all tests
+uv sync                                                 # install pinned dependencies
+docker compose up -d                                    # start Postgres on localhost:5433
+uv run python -m pricepilot.warehouse.load_raw          # load the raw files (all 28 categories by default)
+uv run dbt deps --project-dir dbt --profiles-dir dbt    # install dbt packages (once)
+uv run dbt build --project-dir dbt --profiles-dir dbt   # load the week table, build the models, run the tests
 ```
 
-Results land in the `analytics` schema: `stg_dominicks__movement` (valid sales), `stg_dominicks__movement_rejects` (removed rows with reason), `stg_dominicks__products`. Failing test rows are stored in `analytics_dbt_test__audit`.
+The movement models are views, so a full `dbt build` takes several minutes. Results land in the `analytics` schema, and failing test rows are stored in `analytics_dbt_test__audit`.
 
-Snowflake credentials are read from `SNOWFLAKE_*` environment variables (see `.env.example`)
+Code checks:
 
-## Forecasting
-
-The Milestone 2 demand forecaster (baselines, Poisson regression, LightGBM) is configured in `configs/forecast.yaml`.
 ```bash
-uv run python -m pricepilot.forecast.run             # validation folds (~5 min)
-uv run python -m pricepilot.forecast.run --final     # final test window; run once
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 ```
-
-Metrics are written to `data/processed/forecast/`.
-
-## Layout
-
-See `docs/ARCHITECTURE.md` for the diagrams, `docs/PRD.md` for scope, and `docs/DECISIONS.md` for design decisions. `docs/stages/` has a one-page PDF diagram per finished stage.
-Modules are added milestone by milestone; no placeholder files.
 
 ## Roadmap
+1. Data foundation: done (raw load, staging models, tests); the week lookup's tests still need a run.
+2. Load customer counts and store demographics (for sales per customer and store tiers).
+3. Build the mart: sales, profit, and promotion flags by category, store, and week.
+4. Answer the ten questions and record each finding.
+5. Dashboard and a two-page memo to the category manager.
 
-0. Repository & environment (done)
-1. Data foundation (in progress: raw data loaded, staging models built for all 28 categories; marts and the Snowflake run next): all Dominick's categories, dbt on Snowflake (trial) and Postgres, tests and contracts
-2. Forecaster: baselines, Poisson regression, LightGBM, small neural net, MLflow
-2b. FreshRetailNet-50K pipeline and stockout module
-3. Simulator, pricing policies (fixed price, rolling refit, Thompson, DDPG), and evaluation
-4. MLOps: Airflow, registry, champion/challenger, monitoring
-5. API & app: FastAPI, Streamlit, Docker
-6. RAG explanations
-7. Dashboard & delivery
+## About the data
+Dominick's Finer Foods scanner data, James M. Kilts Center for Marketing, University of Chicago Booth School of Business. Provided for academic research use. The data is historical (1989–1997) and observational, so findings are associations and a demonstration of method, not causal claims or current pricing advice.

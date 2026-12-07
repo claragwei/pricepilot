@@ -1,21 +1,22 @@
 # Architecture
 
+> **Full version, set aside.** This describes the larger plan. The current scope is the analytics MVP in the [README](../README.md); see [archive/FULL_VERSION.md](archive/FULL_VERSION.md).
+
 The decided design for the full project (decisions 19 to 50 in [DECISIONS.md](DECISIONS.md)). Almost all of it is planned and not yet built. Everything from the simulator down is **simulated**; its results are never real-world impact.
 
-**What exists today:** a DuckDB ingest for Dominick's cereal, forecaster code with its tests, and the docs. The dunnhumby ingest and the earlier saved-models and input-check code are to be removed when building starts (decisions 30 and 48).
+**What exists today:** a DuckDB ingest for Dominick's cereal, forecaster code with its tests, and the docs. The earlier saved-models and input-check code has been removed (decision 48).
 
 ## System overview
 
 ```
 SOURCES (data/raw, git-ignored, gzipped, checksummed)
-+-----------------------------+      +-----------------------------+
-| Dominick's                  |      | FreshRetailNet-50K          |
-| 28 categories + traffic     |      | stockouts, daily and hourly |
-| + demographics + stores     |      | (second pipeline)           |
-+--------------+--------------+      +--------------+--------------+
-               |                                    |
-               +------------------+-----------------+
-                                  v
++-----------------------------+
+| Dominick's                  |
+| 28 categories + traffic     |
+| + demographics + stores     |
++--------------+--------------+
+               |
+               v
           +--------------------------------------------+
           | INGEST + CLEAN   dbt on Snowflake (trial)  |
           | and Postgres (Docker), same models; tests, |
@@ -110,10 +111,9 @@ The sequence is in priority order. The 2026-11-16 target does not limit scope (d
 | 0a | Download the Dominick's files: for each of the 28 categories the `upcXXX.csv` and `wXXX.csv` files, plus the customer count, demographics, and store files, and re-download cereal. Put them in `data/raw/<category>/` and `data/raw/dominicks_general/`, in batches, checking free disk space | You | Files are in place; I verify each against its checksum |
 | 0b | Install Docker Desktop (needs your password) | You | `docker --version` works |
 | 0c | Create a Snowflake trial account (no payment details). Credentials go only in your local dbt profile, never in the repo and never to me | You | You can sign in to Snowsight |
-| 0d | Remove the dunnhumby code and the earlier saved-models and input-check code; add the dbt and Postgres dependencies | Me, after your OK | Tests pass without them |
+| 0d | Remove the earlier saved-models and input-check code; add the dbt and Postgres dependencies | Me, after your OK | Tests pass without them |
 | 1 | Data foundation: gzip raw files, Postgres in Docker, a dbt project that runs on both Postgres and Snowflake with staging and mart models for all categories and the general files, tests and schema contracts, a load of the raw files into Snowflake, the metric layer, the JSON quality report, a parity check against the old SQL, then the old SQL is deleted; CI runs lint, types, tests, and a dbt build on fixtures | Me | `dbt build` passes on the full data and the data dictionary is updated |
 | 2 | Forecaster: the shared feature definition, a versioned feature table, MLflow tracking, baselines, Poisson regression, LightGBM, the small neural net, the backtest, a model card, the log-log fit, and the final test run once | Me | Backtest reproduces; final test judged against the 10% bar |
-| 2b | FreshRetailNet-50K pipeline in the same pattern, and a stockout and censored-demand module | Me | Pipeline passes its checks |
 | 3 | Simulator, policies, and evaluation: the known-truth generator with confounded prices, inventory, and rival rules; fixed price, rolling refit, Thompson sampling, and DDPG; the reward and limits; regret and profit comparisons with paired seeds; A/B and switchback tests; the DML bias study | Me | The success criterion is judged; all outputs labeled simulated |
 | 4 | MLOps: Airflow runs ingest, features, training, and evaluation; the MLflow registry with champion/challenger; drift and error monitoring on replayed windows; the rollback rule | Me | A scheduled run finishes end to end |
 | 5 | Serve: FastAPI with typed schemas and latency and success tracking, Docker images, the fallback price, and the Streamlit app | Me | The app runs in Docker |
@@ -144,7 +144,7 @@ Checked against the six standard data science pipeline stages. Everything below 
 Choices made on purpose: Snowflake runs on its time-limited trial and Postgres is the permanent target, so downstream stages read local exports of the built tables and nothing depends on the trial (decision 51); batch processing only, since the data is historical (decision 21); a versioned SQL feature table in place of a feature store; no access-control workflow beyond git history, since this is a one-person project; and monitoring runs on replayed historical windows because there is no live data.
 
 ## What is real and what is simulated
-- **Real data:** Dominick's scanner data (forecaster inputs and accuracy results) and FreshRetailNet-50K stockout data.
+- **Real data:** Dominick's scanner data (forecaster inputs and accuracy results).
 - **Simulated:** the simulator, the shopper segments, the rival rules, and every policy result built on them. The simulator's price sensitivity is an assumption, swept over a range, because price effects estimated from observational data are biased.
 - **Descriptive only:** any price-response estimate from the real data is observational and is never called causal.
 

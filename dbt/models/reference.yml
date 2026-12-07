@@ -1,0 +1,16 @@
+version: 2
+seeds:
+  - name: week_decode
+    description: >
+      Week number to dates and holiday name, from the Dominick's manual decode table
+      (data/reference/week_decode.csv).
+    columns:
+    # primary key checks
+      - name: week
+        data_tests: [unique, not_null]
+      - name: week_start
+        data_tests: [unique, not_null]
+      - name: week_end
+        data_tests: [not_null]
+      - name: event
+        description: Holiday or event name; null in ordinary weeks.

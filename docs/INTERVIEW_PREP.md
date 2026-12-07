@@ -53,7 +53,7 @@ Committed as `b5abe1d` (2026-10-16). Source: that commit and decisions 1 to 5 in
 - **Raw layer:** 28 categories x 2 files (UPC = product descriptions, movement = weekly units, price, margin, promo per product per store), plus customer-count and store-demographics files. Stored gzipped, unchanged, in `data/raw/<category>/`, git-ignored.
 - **Checksums:** `data/raw/CHECKSUMS.sha256` holds the SHA-256 of each original file.
 - **Tools:** Docker Desktop (Postgres will run in a container), a Snowflake trial account, and `dbt-core`, `dbt-postgres`, `dbt-snowflake`.
-- **Clean-up:** removed a simulated dataset (dunnhumby) and hand-built model-saving, lineage, and input-check code, because dbt tests and MLflow replace them (decisions 30 and 48).
+- **Clean-up:** removed hand-built model-saving, lineage, and input-check code, because dbt tests and MLflow replace them (decision 48).
 
 ### How it was verified (real commands)
 | Check | Command | What it proved |
@@ -107,7 +107,6 @@ Committed as `b5abe1d` (2026-10-16). Source: that commit and decisions 1 to 5 in
 - *Why did you gzip and checksum the raw files?* Integrity and reproducibility: you can prove the stored copy matches what was downloaded, and re-downloads can be verified.
 - *How did you know the files were valid?* Archive tests, file-type inspection, duplicate comparison, and a full round-trip hash comparison.
 - *You found files that weren't what you expected. What happened?* 13 UPC downloads were SAS binaries instead of CSV. I identified the format from its header, then re-downloaded the CSV versions and checked them before keeping them.
-- *Why not use the dunnhumby data?* Simulated, with almost no price variation (92% of series never change price), so it can't support demand-response work.
 - *Why is licensing not a blocker?* Student, non-commercial portfolio project (decision 23). Sources are credited and raw files stay out of git.
 
 ## Forecasting design (planned, with early code in the repo)

@@ -4,8 +4,7 @@ Datasets documented here, current first:
 
 1. Dominick's scanner data, all 28 categories (the current pipeline: Postgres and dbt).
 2. Dominick's general files `ccount` and `demo` (profiled, not yet loaded).
-3. FreshRetailNet-50K (profiled, not yet ingested).
-4. Legacy cereal-only pipeline (the first version, kept until it is reworked).
+3. Legacy cereal-only pipeline (the first version, kept until it is reworked).
 
 Numbers in sections 1 and 2 were measured on the loaded warehouse; a number labeled "cereal profile" was measured on cereal only and does not describe the other categories.
 
@@ -27,7 +26,6 @@ Dominick's Finer Foods scanner data, James M. Kilts Center for Marketing, Univer
 |---|---|
 | `data/raw/<category>/` | `w<category>.csv.gz` (weekly movement) and `upc<category>.csv.gz` (product descriptions) |
 | `data/raw/dominicks_general/` | `ccount.dta.gz` (store customer counts) and `demo.dta.gz` (store demographics) |
-| `data/raw/freshretailnet50k/` | FreshRetailNet-50K files |
 | `data/reference/week_decode.csv` | Week number to date and event table from the manual |
 | `data/processed/cereal`, `data/interim/cereal` | Output of the legacy cereal pipeline only (see the last section) |
 
@@ -109,30 +107,6 @@ One row per store, 107 stores (108 rows read; one has no store ID), 510 columns,
 - `zone` has 15 distinct values (1 to 16), with zone 2 the largest (29 stores) and zone 1 next (15).
 - `income` ranges 9.87 to 11.24, which looks like a log scale; not confirmed in the manual.
 - Store overlap with the staged movement data: 86 of the 93 stores appear in `demo`.
-
----
-
-# FreshRetailNet-50K (downloaded and profiled; not yet ingested)
-
-## Source and terms
-`Dingdong-Inc/FreshRetailNet-50K` on Hugging Face (release 1.0, 2025-05-08; technical report arXiv 2505.16319). License CC BY 4.0; credit Dingdong-Inc. Files in `data/raw/freshretailnet50k/` (git-ignored): `train.parquet` (4.5M rows, 106 MB), `eval.parquet` (350k rows, 8 MB), `README.md`.
-
-## Contents (profiled 2026-10-26)
-- 50,000 store-product series (898 stores, 865 perishable products, 18 cities), one row per series per day: 90 training days (2024-03-28 to 2024-06-25) plus a 7-day eval split (2024-06-26 to 2024-07-02) on the same series.
-- Fields: city, store, and product hierarchy IDs; `sale_amount` and 24 hourly `hours_sale` values (both globally normalized, so not raw units); `hours_stock_status` (24 hourly flags; 1 means out of stock, confirmed because hourly sales are near zero when it is 1); `stock_hour6_22_cnt` (out-of-stock hours between 06:00 and 22:00, matches the hourly flags exactly); `discount` (rate; 1.0 means no discount); `holiday_flag`; `activity_flag`; weather fields.
-
-## Findings
-- **Discount variation is strong.** 97% of series have at least one discounted day, the median series is discounted on 53% of days, and 90% of series span more than 5 discount points. About 51% of all rows have `discount < 1`.
-- **`activity_flag` explains most but not all discounts.** Flagged rows (38%) are discounted 98% of the time with a mean rate of 0.80; unflagged rows are discounted 24% of the time.
-- **Stockouts are common.** 44% of series-days have at least one out-of-stock hour, 17% have eight or more, and 4% have sixteen or more. Stockout frequency is similar across discount bands. Daily sales on stockout days are not lower than on other days (mean 1.04 vs 0.99), so daily totals understate demand on those days.
-- **Descriptive price response.** Within series, on days with no stockout hours, the slope of log sales on log discount is about -1.6 (-2.3 on days without the activity flag). This is observational and descriptive, not causal: discounts coincide with activities and stockouts select days.
-
-## Known limitations
-- 90 days of history, so no yearly seasonality and few backtest folds.
-- No absolute price, base price, or cost: only a discount rate, so profit needs an assumed base price and margin, labeled as an assumption.
-- Units are normalized by an unstated coefficient.
-- 17,339 rows (0.36%) have `discount <= 0` and 34 have `discount > 1`; treat them as invalid or outliers.
-- One retailer, fresh perishables, 2024.
 
 ---
 

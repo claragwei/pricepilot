@@ -1,5 +1,7 @@
 # PricePilot — Product Requirements (initial)
 
+> **Full version, set aside.** This describes the larger plan. The current scope is the analytics MVP in the [README](../README.md); see [archive/FULL_VERSION.md](archive/FULL_VERSION.md).
+
 ## Problem
 Retail pricing must balance demand, seasonality, promotions, inventory and profit.
 Static rules miss demand shifts; unconstrained optimizers recommend unrealistic prices;
@@ -37,7 +39,6 @@ correctness, faithfulness, unsupported-answer rate) · App (API success/latency)
 0. Repository and environment (done).
 1. Data foundation: all-category Dominick's intake in dbt on Snowflake (trial) and Postgres (Docker), with tests, schema contracts, a metric layer, the JSON quality report, and CI.
 2. Forecaster: shared feature definition, baselines, Poisson regression, LightGBM, a small neural net, MLflow tracking, rolling-origin backtest, and a final test run once.
-2b. FreshRetailNet-50K pipeline and a stockout and censored-demand module.
 3. Simulator, pricing policies, and evaluation: known-truth simulator with confounded prices, inventory, and rival rules; fixed price, rolling refit, Thompson sampling, and DDPG; regret and profit comparisons; A/B and switchback tests; a DML bias study.
 4. MLOps: Airflow, MLflow registry with champion/challenger, drift and error monitoring on replayed history, rollback.
 5. API and app: FastAPI and Streamlit in Docker.
@@ -50,7 +51,7 @@ optional PySpark local-mode job that rebuilds one mart and reconciles it to the 
 Databricks and GCP are out of scope; the README may note how the work maps to them. Snowflake is used on its free trial only (decision 51).
 
 ## Data
-Dominick's scanner data (weekly, expanding from cereal to every category with a CSV file) is the primary real dataset. FreshRetailNet-50K supplies stockouts and censored demand. Pricing policies are trained and evaluated in a simulator calibrated to the real data, and their results are labeled simulated. See `docs/ARCHITECTURE.md`.
+Dominick's scanner data (weekly, expanding from cereal to every category with a CSV file) is the primary real dataset. Pricing policies are trained and evaluated in a simulator calibrated to the real data, and their results are labeled simulated. See `docs/ARCHITECTURE.md`.
 
 ## Constraints
 $0 budget. Everything runs locally except free hosting tiers for the public demo (Streamlit Community Cloud, GitHub Pages, Tableau Public). Snowflake is used on its free trial only, with no payment details entered.

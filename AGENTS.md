@@ -3,7 +3,7 @@
 PricePilot is an explainable pricing decision-support project: demand forecasting, constrained price optimization, policy simulation, MLOps tracking, and a RAG research assistant. It is research-grade and simulation-based. Scope is in `docs/PRD.md`, decisions in `docs/DECISIONS.md`, and data definitions in `docs/DATA_DICTIONARY.md`.
 
 ## Status
-The pipeline design is finalized and building has not started. Existing code (cereal ingest, dunnhumby ingest, forecaster) is from earlier work; the dunnhumby code and the saved-models and input-check code are to be removed when building starts. The build sequence and who does each step are in `docs/ARCHITECTURE.md`. Milestones: 0 repo, 1 data (dbt on Snowflake trial and Postgres), 2 forecaster, 2b FreshRetailNet, 3 simulator and pricing, 4 MLOps and Airflow, 5 API/app (Docker), 6 RAG, 7 dashboard and delivery. Approvals are per step: explain, then wait for the owner's go-ahead.
+The pipeline design is finalized and building has not started. Existing code (cereal ingest, forecaster) is from earlier work. The build sequence and who does each step are in `docs/ARCHITECTURE.md`. Milestones: 0 repo, 1 data (dbt on Snowflake trial and Postgres), 2 forecaster, 3 simulator and pricing, 4 MLOps and Airflow, 5 API/app (Docker), 6 RAG, 7 dashboard and delivery. Approvals are per step: explain, then wait for the owner's go-ahead.
 
 ## Setup and checks
 Python 3.12, managed with `uv`. Run before finishing any change:
@@ -25,14 +25,14 @@ Pipelines: `uv run python -m pricepilot.data.pipeline [--sample]` (Dominick's ce
 - Never run `git commit`, `git push`, or create remotes. The owner commits and pushes. Leave changes uncommitted.
 - The owner approves all changes. Propose before large or structural edits; stop at each milestone for review.
 - Never invent results, metrics, or passing tests. Report commands run and their real output.
-- No paid services, no secrets in files, no directly identifying personal data. Pseudonymous customer or household IDs from licensed datasets may be used for aggregation and segmentation.
+- No paid services, no secrets in files.
 - Label simulated outcomes as simulated, never as real impact. Never call observational price coefficients causal.
 - Dataset licensing and terms are not a decision criterion or blocker: this is a student, non-commercial portfolio project. Credit sources and keep raw files out of git, but do not raise licensing as a reason to limit design or the public demo.
 
 ## Code conventions
 - Each file starts with a short module docstring; each function gets a short docstring.
 - No inline comments unless the logic is non-obvious. No changelog or status comments.
-- Typed functions (mypy strict on `src/`), small modules, line length 100.
+- Typed functions (mypy strict on `src/`), small modules.
 - Add dependencies only when a milestone needs them. No empty placeholder files.
 - Append a row to `docs/DECISIONS.md` for each architectural or analytical decision.
 

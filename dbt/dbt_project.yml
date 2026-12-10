@@ -18,9 +18,13 @@ vars:
 
 models:
   pricepilot:
+    marts:
+      +materialized: table
     staging:
       +materialized: view
       stg_dominicks__products:
+        +materialized: table
+      stg_dominicks__movement:
         +materialized: table
 
 # sets column types

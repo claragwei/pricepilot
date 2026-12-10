@@ -1,6 +1,21 @@
 services:
   postgres:
     image: postgres:16
+    shm_size: 512mb
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - work_mem=64MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - max_parallel_workers_per_gather=2
+      - -c
+      - max_parallel_workers=4
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-pricepilot}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pricepilot}

@@ -1050,6 +1050,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "scikit-learn" },
+    { name = "snowflake-connector-python" },
 ]
 
 [package.dev-dependencies]
@@ -1075,6 +1076,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.8" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
+    { name = "snowflake-connector-python", specifier = ">=4.8.1" },
 ]
 
 [package.metadata.requires-dev]

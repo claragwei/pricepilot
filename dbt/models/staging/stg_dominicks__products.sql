@@ -6,7 +6,7 @@ select
     com_code,
     descrip as description,
     size,
-    "case" as case_pack,
+    {{ adapter.quote('CASE' if target.type == 'snowflake' else 'case') }} as case_pack,
     nitem
 from {{ source('raw', 'upc' ~ c) }}
 {% if not loop.last %}union all{% endif %}

@@ -16,11 +16,11 @@ KPI formulas are in the [README](../README.md#business-kpis).
 | ID | Question | KPIs | Slice by | Status |
 |---|---|---|---|---|
 | **Trends** | | | | |
-| Q1 | How have sales, gross profit, units, and margin changed over time? | Sales $, gross profit $, gross margin % | Year, month | Open |
-| Q2 | Are some months or holiday weeks consistently high or low? | Sales $, gross profit $ | Month, week, holiday | Open |
+| Q1 | How have sales, gross profit, units, and margin changed over time? | Sales, gross profit, gross margin % | Year, month | Open |
+| Q2 | Are some months or holiday weeks consistently high or low? | Sales, gross profit | Month, week, holiday | Open |
 | Q3 | Which categories grew or shrank year over year? | Sales growth YoY | Category, year | Open |
 | **Segmentation** | | | | |
-| Q4 | Which categories and stores earn the sales, and which earn the profit? | Sales $, gross profit $, gross margin % | Category, store | Open |
+| Q4 | Which categories and stores earn the sales, and which earn the profit? | Sales, gross profit, gross margin % | Category, store | Open |
 | Q5 | How much of gross profit comes from the top 20% of categories? | Profit concentration | Category, year | Open |
 | Q6 | Do sales per customer differ between stores and over time? | Sales per customer | Store, store tier, week | Open |
 | **Promotions** | | | | |

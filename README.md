@@ -25,7 +25,7 @@ Should a grocery retailer keep, cut, or retest its discounts? The audience is a 
 
 ## What is built
 ```
-Dominick's CSV files → Postgres (raw) → dbt staging (clean + rejects) → mart (next) → analysis, dashboard, memo
+Dominick's CSV files → Postgres (raw) → dbt staging (clean + rejects) → mart (category, store, week) → analysis, dashboard, memo
 ```
 
 | Layer | What it does | Size |
@@ -36,6 +36,9 @@ Dominick's CSV files → Postgres (raw) → dbt staging (clean + rejects) → ma
 | Week lookup | Maps week numbers to dates and holidays so trends and seasonality can be shown | 400 weeks |
 
 Tools: SQL, dbt, PostgreSQL, Docker, Python with `uv`, `pytest`, `ruff`, and `mypy`.
+
+## SQL exploration
+[docs/eda/cereal_eda.md](docs/eda/cereal_eda.md) shows the queries and results. It is a first look at the raw cereal data on Snowflake: table size, data quality, weekly sales and gross profit, top products, and promotion against other rows. These are exploratory queries on raw data; tested cleaning is in the dbt models.
 
 ## Explore the project
 - [docs/ANALYSIS_LOG.md](docs/ANALYSIS_LOG.md): the questions, definitions, and findings.
@@ -55,7 +58,16 @@ uv run dbt deps --project-dir dbt --profiles-dir dbt    # install dbt packages (
 uv run dbt build --project-dir dbt --profiles-dir dbt   # load the week table, build the models, run the tests
 ```
 
-The movement models are views, so a full `dbt build` takes several minutes. Results land in the `analytics` schema, and failing test rows are stored in `analytics_dbt_test__audit`.
+`stg_dominicks__movement` is a table, so the first `dbt build` copies the 96.7 million clean rows once (several minutes and several GB of disk); after that, tests and marts read the table instead of the raw data. The classified and rejects models stay views. Postgres memory settings are in `docker-compose.yml`, sized for a Docker VM with 3 GB of RAM; after changing them, run `docker compose up -d` to recreate the container (the data volume is kept). Results land in the `analytics` schema, and failing test rows are stored in `analytics_dbt_test__audit`.
+
+### On Snowflake
+All 28 categories are loaded on Snowflake, and `dbt build` has run there (31 steps: 29 passed, 2 warnings, 0 errors; 96,717,530 clean movement rows). Set `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER` and either `SNOWFLAKE_PRIVATE_KEY_PATH` (key-pair sign-in, needed if you signed up with Google) or `SNOWFLAKE_PASSWORD` in your shell, then:
+
+```bash
+uv run python -m pricepilot.warehouse.load_snowflake --categories cer   # one category first
+uv run python -m pricepilot.warehouse.load_snowflake                    # all 28; loaded files are skipped
+uv run dbt build --target snowflake --project-dir dbt --profiles-dir dbt
+```
 
 Code checks:
 
@@ -64,9 +76,9 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pyt
 ```
 
 ## Roadmap
-1. Data foundation: done (raw load, staging models, tests); the week lookup's tests still need a run.
+1. Data foundation: done on Postgres (raw load, staging models, tests); the week lookup's tests pass on Snowflake. Snowflake: all 28 categories loaded and staged.
 2. Load customer counts and store demographics (for sales per customer and store tiers).
-3. Build the mart: sales, profit, and promotion flags by category, store, and week.
+3. Mart (`mart_category_store_week`: sales, profit and coded-promotion totals): built on Snowflake (817,256 rows; all 10 build steps passed).
 4. Answer the ten questions and record each finding.
 5. Dashboard and a two-page memo to the category manager.
 

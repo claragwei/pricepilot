@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: mart_category_store_week
+    description: >
+      Weekly totals by category and store. Gross margin % is
+      sum(gross_profit_dollars) / sum(sales_with_margin_dollars), never an average of ratios.
+      Promo columns cover rows with a promo code; codes are incomplete.
+      Store-weeks with no sales have no row.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [category, store, week]
+    columns:
+      - name: category
+        data_tests: [not_null]
+      - name: store
+        data_tests: [not_null]
+      - name: week
+        data_tests: [not_null]
+      - name: week_start
+        data_tests: [not_null]
+      - name: sales_dollars
+        data_tests: [not_null]
+      - name: gross_profit_dollars
+        data_tests: [not_null]
+
+unit_tests:
+  - name: mart_keeps_missing_margins_out_of_profit
+    description: Rows without a margin count in sales but not in profit or the margin base.
+    model: mart_category_store_week
+    given:
+      - input: ref('stg_dominicks__movement')
+        rows:
+          - {category: cer, store: 1, week: 1, units_sold: 2, sales_dollars: 10, gross_margin_pct: 20, promo_code: null}
+          - {category: cer, store: 1, week: 1, units_sold: 1, sales_dollars: 5, gross_margin_pct: null, promo_code: B}
+          - {category: cer, store: 1, week: 1, units_sold: 4, sales_dollars: 8, gross_margin_pct: -25, promo_code: S}
+      - input: ref('week_decode')
+        rows:
+          - {week: 1, week_start: "1989-09-14", event: null}
+    expect:
+      rows:
+        - {category: cer, store: 1, week: 1, item_rows: 3, units_sold: 7, sales_dollars: 23, sales_with_margin_dollars: 18, gross_profit_dollars: 0, promo_sales_dollars: 13, promo_sales_with_margin_dollars: 8, promo_gross_profit_dollars: -2}

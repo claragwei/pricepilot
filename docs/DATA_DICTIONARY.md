@@ -175,3 +175,16 @@ A movement row is rejected, with its reason written to `data/interim/cereal/reje
 - `no_sale_recorded` accounts for 1,753,521 rejected rows (against 141,285 flagged `OK = 0`), so the accepted panel (4,707,776 rows) is sparse. These match the dbt counts for category `cer` (1,894,806 rejected in total).
 - 53,057 accepted rows have a negative margin (cost above price); they are kept.
 - Margin of exactly 0 is treated as unreliable (1,246 rows have null `unit_cost`).
+
+## Mart: `mart_category_store_week`
+One row per category, store and week. Store-weeks with no sales have no row.
+
+| Column | Meaning |
+|---|---|
+| category, store, week | Grain of the table |
+| week_start, event | From `week_decode` |
+| item_rows | Clean item rows summed into this row |
+| units_sold, sales_dollars | Totals over all clean rows |
+| sales_with_margin_dollars | Sales on rows with a valid margin; the base for gross margin % |
+| gross_profit_dollars | Sales × margin %, on rows with a valid margin |
+| promo_sales_dollars, promo_sales_with_margin_dollars, promo_gross_profit_dollars | The same totals for rows with a promo code (codes are incomplete) |

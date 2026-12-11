@@ -1,6 +1,6 @@
 # Cereal: first look in SQL
 
-Exploratory queries on the raw Dominick's cereal data (`pricepilot.raw` on Snowflake). The runnable file is [01_cereal_eda.sql](../../sql/eda/01_cereal_eda.sql).
+Exploratory queries on the raw Dominick's cereal data (`pricepilot.raw` on Snowflake).
 
 The results below come from running the same queries on the local raw files with DuckDB. `profit` is a gross margin percent, and `price` is for a bundle of `qty` units.
 
@@ -122,4 +122,36 @@ ORDER BY sales_dollars DESC;
 | no promo code | 216,112,910 | 82.5 | 16.6 |
 | promo | 45,895,673 | 17.5 | 9.0 |
 
+## 6. Do the biggest stores rely on promotions equally?
 
+This query uses the cleaned table (`analytics.stg_dominicks__movement`).
+
+```sql
+SELECT store,
+    ROUND(SUM(sales_dollars), 2) AS total_sales,
+    ROUND(SUM(CASE
+        WHEN promo_code IS NOT NULL THEN sales_dollars
+        ELSE 0
+    END), 2) AS promo_sales,
+    ROUND(promo_sales / total_sales * 100, 2) AS promo_share_pct
+FROM pricepilot.analytics.stg_dominicks__movement
+WHERE category = 'cer'
+GROUP BY store
+ORDER BY total_sales DESC
+LIMIT 10;
+```
+
+| store | total sales $ | promo sales $ | promo share % |
+|---:|---:|---:|---:|
+| 137 | 5,618,488 | 813,349 | 14.48 |
+| 109 | 5,270,934 | 758,467 | 14.39 |
+| 126 | 5,050,913 | 773,456 | 15.31 |
+| 122 | 4,858,227 | 674,220 | 13.88 |
+| 102 | 4,835,976 | 836,847 | 17.30 |
+| 80 | 4,676,969 | 671,924 | 14.37 |
+| 132 | 4,300,135 | 687,237 | 15.98 |
+| 128 | 4,265,483 | 774,452 | 18.16 |
+| 44 | 4,265,277 | 643,968 | 15.10 |
+| 112 | 4,186,104 | 505,876 | 12.08 |
+
+Results from Snowflake: the 10 stores with the most cereal sales.

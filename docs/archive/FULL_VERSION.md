@@ -8,7 +8,6 @@ The original, larger scope of PricePilot: a demand forecaster, a pricing simulat
 | Product requirements and milestones | [docs/PRD.md](../PRD.md) |
 | System design, build sequence, and diagrams | [docs/ARCHITECTURE.md](../ARCHITECTURE.md) |
 | Why each choice was made | [docs/DECISIONS.md](../DECISIONS.md) |
-| Interview notes for the built stages | [docs/INTERVIEW_PREP.md](../INTERVIEW_PREP.md) |
 | One-page overview of the full design | [docs/PROJECT_OVERVIEW.pdf](../PROJECT_OVERVIEW.pdf) |
 | The README as it stood for the full version | `git show 8694e34:README.md` |
 | Code | `src/pricepilot/forecast/` (forecaster), `src/pricepilot/data/` (the older cereal-only ingest), `configs/forecast.yaml`, `configs/data.yaml` |

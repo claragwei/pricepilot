@@ -37,3 +37,7 @@ dbt/logs/
 dbt/dbt_packages/
 logs/
 dbt/.user.yml
+
+# Personal study notes, kept locally
+docs/INTERVIEW_PREP.md
+docs/stages/

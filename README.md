@@ -44,7 +44,6 @@ Tools: SQL, dbt, PostgreSQL, Docker, Python with `uv`, `pytest`, `ruff`, and `my
 - [docs/ANALYSIS_LOG.md](docs/ANALYSIS_LOG.md): the questions, definitions, and findings.
 - [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md): every table, the cleaning rules with row counts, and known data problems.
 - [docs/DECISIONS.md](docs/DECISIONS.md): each design choice and why.
-- [docs/stages/](docs/stages/): a one-page diagram for each finished build stage.
 - [docs/archive/FULL_VERSION.md](docs/archive/FULL_VERSION.md): the larger plan (forecasting, pricing simulation, MLOps, API, RAG) that is set aside for now.
 
 ## Run it yourself
